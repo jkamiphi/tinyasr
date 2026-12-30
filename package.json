@@ -1,6 +1,6 @@
 {
   "name": "@attomlab/tinyasr",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "license": "Apache-2.0",
@@ -19,11 +19,29 @@
     "copy.js",
     "assets",
     "LICENSE.silero",
-    "NOTICE"
+    "NOTICE",
+    "live.js"
   ],
   "scripts": {
-    "test": "node --test test/*.test.js"
+    "test": "node --test test/*.test.js",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "lint": "eslint . --max-warnings 0",
+    "typecheck": "tsc --noEmit -p example",
+    "check": "npm run lint && npm run format:check && npm test && npm run build:example && npm run typecheck",
+    "build:example": "npm --prefix example run build"
   },
   "author": "AttomLab",
-  "description": "Offline browser speech recognition using TinyASR WebAssembly and a dedicated Web Worker"
+  "description": "Offline browser speech recognition using TinyASR WebAssembly and a dedicated Web Worker",
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.17.0",
+    "eslint-plugin-astro": "^1.7.0",
+    "globals": "^17.15.1",
+    "playwright-core": "^1.66.1",
+    "prettier": "^3.10.3",
+    "prettier-plugin-astro": "^1.1.2",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.79.0"
+  }
 }

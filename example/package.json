@@ -1,0 +1,16 @@
+{
+  "name": "attomlab-tinyasr-example",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "predev": "tinyasr-assets",
+    "dev": "astro dev",
+    "prebuild": "tinyasr-assets",
+    "build": "astro build",
+    "preview": "astro preview"
+  },
+  "dependencies": {
+    "@attomlab/tinyasr": "file:..",
+    "astro": "7.5.3"
+  }
+}

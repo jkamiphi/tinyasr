@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>TinyASR · AttomLab</title>
+  </head>
+  <body>
+    <main>
+      <header>
+        <svg width="34" height="32" viewBox="0 0 34 32" aria-hidden="true">
+          <path
+            d="M3 13v6 M10 7v18 M17 3v26 M24 10v12 M31 14v4"
+            stroke="#12695b"
+            stroke-width="4"
+            stroke-linecap="round"
+          />
+        </svg>
+        AttomLab <span>/ TinyASR</span>
+      </header>
+      <h1>De voz a texto</h1>
+      <p>Habla por el micrófono o elige un archivo. El audio se queda en tu dispositivo.</p>
+      <form>
+        <div class="modes" role="group" aria-label="Modo de transcripción">
+          <button type="button" data-mode="live" aria-pressed="true">
+            En vivo
+          </button>
+          <button type="button" data-mode="note" aria-pressed="false">
+            Nota de voz
+          </button>
+          <button type="button" data-mode="file" aria-pressed="false">
+            Archivo
+          </button>
+        </div>
+        <label>
+          Idioma del audio
+          <select>
+            <option value="es">Español</option>
+            <option value="en">Inglés</option>
+            <option value="it">Italiano</option>
+            <option value="pt">Portugués</option>
+          </select>
+        </label>
+        <label id="upload" hidden>
+          Archivo de audio
+          <input type="file" accept="audio/*" />
+        </label>
+        <audio controls hidden aria-label="Vista previa de la nota"></audio>
+        <button type="button" id="mic">
+          Transcribir en vivo
+        </button>
+        <button type="submit" hidden>
+          Transcribir archivo
+        </button>
+        <button type="button" id="cancel" hidden>
+          Descartar
+        </button>
+      </form>
+      <p role="status">La primera transcripción descarga el modelo (unos 33 MB).</p>
+      <section hidden>
+        <h2>Transcripción</h2>
+        <output></output>
+      </section>
+    </main>
+    <script src="../app.ts"></script>
+  </body>
+</html>
+
+<style>
+  body {
+    margin: 0;
+    background: #f5f6ef;
+    color: #14362f;
+    font:
+      1rem/1.55 system-ui,
+      sans-serif;
+  }
+  main {
+    max-width: 36rem;
+    margin: 9vh auto;
+    padding: 0 1.25rem;
+  }
+  header {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    font-weight: 700;
+  }
+  span,
+  p {
+    color: #50635e;
+    font-weight: 400;
+  }
+  h1 {
+    font-size: clamp(2rem, 8vw, 3.6rem);
+    letter-spacing: -0.055em;
+    margin: 2rem 0 0;
+  }
+  p {
+    margin: 0.5rem 0 1.5rem;
+  }
+  form,
+  section {
+    display: grid;
+    gap: 1.3rem;
+    padding: 1.5rem;
+    background: white;
+    border: 1px solid #dce2da;
+    border-radius: 1rem;
+  }
+  section[hidden] {
+    display: none;
+  }
+  label {
+    display: grid;
+    gap: 0.4rem;
+    min-width: 0;
+    font-weight: 600;
+  }
+  input,
+  select,
+  button {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    padding: 0.8rem;
+    font: 1rem system-ui;
+    border: 1px solid #bdcdc6;
+    border-radius: 0.6rem;
+    background: white;
+    color: inherit;
+  }
+  input::file-selector-button {
+    padding: 0.5rem;
+    margin-right: 0.7rem;
+    background: #e2f4ed;
+    color: #115647;
+    border: none;
+    border-radius: 0.35rem;
+    cursor: pointer;
+  }
+  button {
+    background: #12695b;
+    color: white;
+    cursor: pointer;
+    font-weight: 650;
+  }
+  button:hover {
+    background: #095044;
+  }
+  button:disabled {
+    opacity: 0.65;
+    cursor: wait;
+  }
+  [role='status'] {
+    font-size: 0.875rem;
+    margin-top: 1rem;
+  }
+  h2 {
+    margin: 0;
+    font-size: 1.1rem;
+  }
+  output {
+    overflow-wrap: anywhere;
+  }
+  section[data-live] {
+    border-color: #12695b;
+  }
+  [hidden] {
+    display: none;
+  }
+  audio {
+    width: 100%;
+    min-width: 0;
+  }
+  .modes {
+    display: flex;
+    background: #eef2ef;
+    padding: 0.25rem;
+    border-radius: 0.75rem;
+  }
+  .modes button {
+    color: #406359;
+    background: transparent;
+    border: none;
+    font-size: 0.9rem;
+    padding: 0.65rem 0.2rem;
+  }
+  .modes [aria-pressed='true'] {
+    background: white;
+    color: #12584b;
+    box-shadow: 0 1px 5px #1232;
+  }
+  #mic.active {
+    color: white;
+    background: #ae3434;
+  }
+  #cancel {
+    background: white;
+    color: #713232;
+  }
+</style>

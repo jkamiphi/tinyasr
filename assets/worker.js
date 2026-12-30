@@ -35,14 +35,25 @@ function create(make) {
   })
 }
 
+async function engine() {
+  const optimized = await load('tinyasr-relaxed.wasm').catch(() => null)
+  if (optimized && WebAssembly.validate(optimized)) return optimized
+  return load('tinyasr.wasm')
+}
+
 async function init() {
   const [binary, asr, vad] = await Promise.all([
-    load('tinyasr.wasm'), load('en-es-it-pt.tzf.gz'), load('silero_vad.onnx.gz')
+    engine(),
+    load('en-es-it-pt.tzf.gz'),
+    load('silero_vad.onnx.gz'),
   ])
-  const { instance } = await WebAssembly.instantiate(binary, { env: { now: () => performance.now() } })
+  const { instance } = await WebAssembly.instantiate(binary, {
+    env: { now: () => performance.now() / 1000 },
+  })
   wasm = instance.exports
-  model = withBytes(asr, (a, n) => withBytes(vad, (v, m) =>
-    create((err, len) => wasm.tinyasr_load(a, n, v, m, err, len))))
+  model = withBytes(asr, (a, n) =>
+    withBytes(vad, (v, m) => create((err, len) => wasm.tinyasr_load(a, n, v, m, err, len))),
+  )
 }
 
 function recognize(samples, language) {
@@ -50,10 +61,12 @@ function recognize(samples, language) {
   const lead = 6400
   const pcm = new Float32Array(lead + samples.length + 8000)
   pcm.set(samples, lead)
-  const toSourceTime = t => Math.max(0, Math.min(samples.length, Math.round(t * 16000) - lead)) / 16000
+  const toSourceTime = (t) =>
+    Math.max(0, Math.min(samples.length, Math.round(t * 16000) - lead)) / 16000
   const lang = new TextEncoder().encode(language + '\0')
-  const file = withBytes(lang, p => create((err, n) =>
-    wasm.tinyasr_file_new(model, p, 4, err, n)))
+  const file = withBytes(lang, (p) =>
+    create((err, n) => wasm.tinyasr_file_new(model, p, 4, err, n)),
+  )
   const words = []
   function drain() {
     let p
@@ -62,8 +75,9 @@ function recognize(samples, language) {
   try {
     for (let i = 0; i < pcm.length; i += 80000) {
       const chunk = pcm.subarray(i, i + 80000)
-      withBytes(new Uint8Array(chunk.buffer, chunk.byteOffset, chunk.byteLength),
-        p => wasm.tinyasr_file_push(file, p, chunk.length))
+      withBytes(new Uint8Array(chunk.buffer, chunk.byteOffset, chunk.byteLength), (p) =>
+        wasm.tinyasr_file_push(file, p, chunk.length),
+      )
       drain()
     }
     wasm.tinyasr_file_finish(file)
@@ -72,19 +86,62 @@ function recognize(samples, language) {
       word.start = toSourceTime(word.start)
       word.end = toSourceTime(word.end)
     }
-    const text = words.map((w, i) => (i && !w.join ? ' ' : '') + w.text).join('').trim()
+    const text = words
+      .map((w, i) => (i && !w.join ? ' ' : '') + w.text)
+      .join('')
+      .trim()
     return { text, words, language }
   } finally {
     wasm.tinyasr_file_free(file)
   }
 }
 
+let session = 0
 let ready
-self.onmessage = async ({ data: { id, pcm, language } }) => {
+
+function endSession() {
+  if (session) wasm.tinyasr_session_free(session)
+  session = 0
+}
+
+function run({ type, pcm, language }) {
+  switch (type) {
+    case 'preload':
+      return
+    case 'file':
+      return recognize(pcm, language)
+    case 'start': {
+      endSession()
+      const lang = new TextEncoder().encode(language + '\0')
+      session = withBytes(lang, (p) =>
+        create((err, n) => wasm.tinyasr_session_new(model, p, wasm.tinyasr_clock(), 1, 0, err, n)),
+      )
+      return
+    }
+    case 'push':
+      if (!session) throw new Error('Sesión inactiva')
+      return withBytes(new Uint8Array(pcm.buffer), (p) =>
+        JSON.parse(stringAt(wasm.tinyasr_session_push(session, p, pcm.length))),
+      )
+    case 'finish':
+      if (!session) throw new Error('Sesión inactiva')
+      try {
+        return JSON.parse(stringAt(wasm.tinyasr_session_finish(session)))
+      } finally {
+        endSession()
+      }
+    case 'cancel':
+      return endSession()
+    default:
+      throw new Error('Operación desconocida')
+  }
+}
+
+self.onmessage = async ({ data }) => {
   try {
     await (ready ??= init())
-    self.postMessage({ id, result: pcm ? recognize(pcm, language) : undefined })
+    self.postMessage({ id: data.id, result: run(data) })
   } catch (error) {
-    self.postMessage({ id, error: error.message })
+    self.postMessage({ id: data.id, error: error.message })
   }
 }
