@@ -30,7 +30,7 @@ export async function openMicrophone({
   release,
 }) {
   if (!navigator.mediaDevices?.getUserMedia || !window.AudioWorkletNode) {
-    throw new Error('El micrófono requiere HTTPS o localhost y AudioWorklet.')
+    throw new Error('Microphone capture requires AudioWorklet and HTTPS or localhost.')
   }
 
   const context = new AudioContext({ sampleRate: 16000 })
@@ -67,7 +67,7 @@ export async function openMicrophone({
   async function push(pcm) {
     if (closed) return
     // Avoid buffering unbounded audio on devices slower than real time.
-    if (pending >= 125) return fail(new Error('El dispositivo no procesa el audio a tiempo.'))
+    if (pending >= 125) return fail(new Error('This device cannot process audio in real time.'))
     pending++
     try {
       const events = await request('push', pcm)
@@ -96,8 +96,8 @@ export async function openMicrophone({
     await request('start', undefined, language)
     signal.throwIfAborted()
     started = true
-    stream.getAudioTracks()[0].onended = () => fail(new Error('Micrófono desconectado'))
-    node.onprocessorerror = () => fail(new Error('Error al capturar audio'))
+    stream.getAudioTracks()[0].onended = () => fail(new Error('Microphone disconnected.'))
+    node.onprocessorerror = () => fail(new Error('Audio capture failed.'))
     node.port.onmessage = ({ data }) => {
       if (data) void push(data)
     }
@@ -109,13 +109,16 @@ export async function openMicrophone({
   }
 
   async function finish() {
-    if (closed) throw new Error('Sesión cerrada')
+    if (closed) throw new Error('This session is closed.')
     try {
       source.disconnect()
       stream.getTracks().forEach((track) => track.stop())
       // The acknowledgement follows all buffered audio on the same port.
       await new Promise((resolve, reject) => {
-        const timeout = setTimeout(() => reject(new Error('No se pudo finalizar el audio')), 2000)
+        const timeout = setTimeout(
+          () => reject(new Error('Timed out while processing the last audio samples.')),
+          2000,
+        )
         node.port.onmessage = ({ data }) => {
           if (data) return void push(data)
           clearTimeout(timeout)
@@ -123,9 +126,9 @@ export async function openMicrophone({
         }
         node.port.postMessage('flush')
       })
-      if (closed) throw new Error('Sesión cerrada')
+      if (closed) throw new Error('This session is closed.')
       const events = await request('finish')
-      if (closed) throw new Error('Sesión cerrada')
+      if (closed) throw new Error('This session is closed.')
       return update(events, true)
     } catch (error) {
       cancel()

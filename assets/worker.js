@@ -13,7 +13,7 @@ async function load(name) {
 function stringAt(ptr) {
   const bytes = new Uint8Array(wasm.memory.buffer)
   const end = bytes.indexOf(0, ptr)
-  if (end < 0) throw new Error('Respuesta de TinyASR inválida')
+  if (end < 0) throw new Error('Invalid TinyASR response.')
   return new TextDecoder().decode(bytes.subarray(ptr, end))
 }
 
@@ -30,7 +30,7 @@ function withBytes(bytes, use) {
 function create(make) {
   return withBytes(new Uint8Array(512), (err, size) => {
     const handle = make(err, size)
-    if (!handle) throw new Error(stringAt(err) || 'Error de TinyASR')
+    if (!handle) throw new Error(stringAt(err) || 'TinyASR initialization failed.')
     return handle
   })
 }
@@ -119,12 +119,12 @@ function run({ type, pcm, language }) {
       return
     }
     case 'push':
-      if (!session) throw new Error('Sesión inactiva')
+      if (!session) throw new Error('No live session is active.')
       return withBytes(new Uint8Array(pcm.buffer), (p) =>
         JSON.parse(stringAt(wasm.tinyasr_session_push(session, p, pcm.length))),
       )
     case 'finish':
-      if (!session) throw new Error('Sesión inactiva')
+      if (!session) throw new Error('No live session is active.')
       try {
         return JSON.parse(stringAt(wasm.tinyasr_session_finish(session)))
       } finally {
@@ -133,7 +133,7 @@ function run({ type, pcm, language }) {
     case 'cancel':
       return endSession()
     default:
-      throw new Error('Operación desconocida')
+      throw new Error('Unknown worker operation.')
   }
 }
 

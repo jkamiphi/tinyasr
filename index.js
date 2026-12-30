@@ -1,12 +1,11 @@
 import { openMicrophone } from './live.js'
 function requireBrowser() {
   if (typeof window === 'undefined' || typeof document === 'undefined')
-    throw new Error('TinyASR requiere el navegador. Inicia el reconocimiento en el cliente.')
+    throw new Error('TinyASR requires a browser. Start recognition on the client.')
 }
 
 async function decode(blob) {
-  if (!(blob instanceof Blob) || !blob.size)
-    throw new TypeError('Se requiere un Blob de audio no vacío')
+  if (!(blob instanceof Blob) || !blob.size) throw new TypeError('Provide a nonempty audio Blob.')
   requireBrowser()
   const ctx = new OfflineAudioContext(1, 1, 16000)
   const audio = await ctx.decodeAudioData(await blob.arrayBuffer())
@@ -25,7 +24,7 @@ export function createTinyASR({ assetsUrl = '/tinyasr/' } = {}) {
   const asset = (name) => new URL(name, new URL(assetsUrl.replace(/\/?$/, '/'), document.baseURI))
   function normalize(language) {
     const code = language.toLowerCase().split(/[-_]/)[0]
-    if (!['es', 'en', 'it', 'pt'].includes(code)) throw new RangeError('Idioma no compatible')
+    if (!['es', 'en', 'it', 'pt'].includes(code)) throw new RangeError('Unsupported language.')
     return code
   }
   let worker,
@@ -41,12 +40,13 @@ export function createTinyASR({ assetsUrl = '/tinyasr/' } = {}) {
   }
 
   async function request(type, pcm, language) {
-    if (closed) throw new Error('TinyASR cerrado')
+    if (closed) throw new Error('This TinyASR instance has been disposed.')
     requireBrowser()
     if (!worker) {
       worker = new Worker(asset('worker.js'))
-      worker.onerror = (event) => reset(new Error(event.message || 'No se pudo iniciar TinyASR'))
-      worker.onmessageerror = () => reset(new Error('Respuesta ilegible de TinyASR'))
+      worker.onerror = (event) =>
+        reset(new Error(event.message || 'Could not start the TinyASR worker.'))
+      worker.onmessageerror = () => reset(new Error('Could not read the TinyASR worker response.'))
       worker.onmessage = ({ data }) => {
         const task = pending.get(data.id)
         if (!task) return
@@ -71,8 +71,8 @@ export function createTinyASR({ assetsUrl = '/tinyasr/' } = {}) {
       await request('preload')
     },
     async startLive({ language = 'es', onUpdate, onError } = {}) {
-      if (closed) throw new Error('TinyASR cerrado')
-      if (live) throw new Error('Ya hay una sesión activa')
+      if (closed) throw new Error('This TinyASR instance has been disposed.')
+      if (live) throw new Error('A live session is already active.')
       live = true
       const release = () => {
         live = false
@@ -95,17 +95,17 @@ export function createTinyASR({ assetsUrl = '/tinyasr/' } = {}) {
       }
     },
     async transcribe(blob, { language = 'es' } = {}) {
-      if (closed) throw new Error('TinyASR cerrado')
+      if (closed) throw new Error('This TinyASR instance has been disposed.')
       const code = normalize(language)
-      if (live) throw new Error('Detén el micrófono antes de transcribir archivos')
+      if (live) throw new Error('Stop the live session before transcribing a file.')
       const pcm = await decode(blob)
-      if (live) throw new Error('Ya hay una sesión activa')
+      if (live) throw new Error('A live session is already active.')
       return request('file', pcm, code)
     },
     dispose() {
       closed = true
       controller.abort()
-      reset(new Error('TinyASR cerrado'))
+      reset(new Error('This TinyASR instance has been disposed.'))
     },
   }
 }

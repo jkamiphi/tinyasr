@@ -1,6 +1,6 @@
 {
   "name": "@jkamiphi/tinyasr",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "type": "module",
   "license": "Apache-2.0",
   "exports": {
@@ -42,8 +42,8 @@
     "build:example": "npm --prefix example run build",
     "prepublishOnly": "npm run check"
   },
-  "author": "AttomLab",
-  "description": "Offline browser speech recognition using TinyASR WebAssembly and a dedicated Web Worker",
+  "author": "jkamiphi",
+  "description": "Transcribe live speech and audio files in the browser with TinyASR, WebAssembly, and an optional React hook.",
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "eslint": "^10.17.0",

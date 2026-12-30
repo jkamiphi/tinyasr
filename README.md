@@ -1,47 +1,115 @@
 # @jkamiphi/tinyasr
 
-SDK de AttomLab para transcribir notas de voz en el navegador. Ejecuta TinyASR en un Web Worker y devuelve texto y tiempos por palabra. El audio permanece en el dispositivo. Incluye WebAssembly, Silero VAD y un modelo para español, inglés, italiano y portugués.
+Transcribe live speech, voice notes, and audio files in the browser. TinyASR runs in a Web Worker using WebAssembly. The SDK downloads the model from your site and processes audio on the device.
 
-## Instalación
+- Get a transcript and word timestamps in English, Spanish, Italian, or Portuguese.
+- Show a live draft as the speaker talks, then replace it with the final transcript.
+- Use the JavaScript API in any browser app or the optional hook in React and Next.js.
 
-En la raíz de tu aplicación, instala el SDK y copia el modelo, los módulos WebAssembly, el worker y las licencias al directorio público.
+## Install
+
+Add the SDK to the application that serves your public files.
 
 ```sh
 pnpm add @jkamiphi/tinyasr
-pnpm exec tinyasr-assets
 ```
 
-Con npm usa `npm install @jkamiphi/tinyasr` y `npx tinyasr-assets`. El paquete incluye unos 33 MiB de recursos. La instalación no modifica el directorio público automáticamente.
+### Copy assets automatically
 
-El comando escribe en `public/tinyasr/` y reemplaza los archivos del mismo nombre. Para otro directorio usa, por ejemplo, `pnpm exec tinyasr-assets static/tinyasr`. Sirve esa carpeta en `/tinyasr/` o ajusta `assetsUrl`. Mantén juntos los recursos de la misma versión. En CI ejecuta la copia después de instalar las dependencias y antes de compilar.
+Add this script to **your application's** `package.json`. If you already have a `postinstall` script, append ` && tinyasr-assets` to the existing command.
 
-## Astro y JavaScript
+```json
+{
+  "scripts": {
+    "postinstall": "tinyasr-assets"
+  }
+}
+```
 
-En Astro, usa este código dentro de un `<script>` de la página, con un `<input type="file" accept="audio/*" />` en el HTML. El bloque de servidor entre delimitadores `---` no tiene acceso al audio del navegador. No necesitas instalar React.
+A clean `pnpm install` runs this script when lifecycle scripts are enabled. After `pnpm add` or an upgrade, run `pnpm exec tinyasr-assets` once to refresh the files. pnpm can skip lifecycle scripts when the install has no changes. With npm, use `npm install @jkamiphi/tinyasr` and `npm run postinstall`.
+
+The command copies the model, WebAssembly binaries, worker, audio processor, and license files into `public/tinyasr/`. It replaces files with matching names. Keep this directory dedicated to TinyASR. You can ignore it in Git if your deployment builds it on every install.
+
+To keep assets current even when install scripts are skipped, put the copy command directly in your existing development and build scripts. For example, a Next.js app can use the following configuration instead of `postinstall`. For Astro or Vite, replace `next dev` and `next build` with your usual commands.
+
+```json
+{
+  "scripts": {
+    "dev": "tinyasr-assets && next dev",
+    "build": "tinyasr-assets && next build"
+  }
+}
+```
+
+For a different public directory, pass a destination such as `tinyasr-assets static/tinyasr`. The SDK expects the files at `/tinyasr/` on the same origin by default.
+
+## Transcribe a file
+
+The following example works in an Astro page or a JavaScript app with a bundler. In Astro, place it in the page template so the script runs in the browser.
+
+```html
+<label>Audio file <input id="audio" type="file" accept="audio/*" /></label>
+<output id="transcript" aria-live="polite"></output>
+
+<script>
+  import { createTinyASR } from '@jkamiphi/tinyasr'
+
+  const asr = createTinyASR()
+  const input = document.querySelector('input#audio')
+  const output = document.querySelector('output#transcript')
+
+  if (input instanceof HTMLInputElement && output instanceof HTMLOutputElement) {
+    input.addEventListener('change', async () => {
+      const file = input.files?.[0]
+      if (!file) return
+      input.disabled = true
+      output.value = 'Transcribing…'
+      try {
+        const result = await asr.transcribe(file, { language: 'en' })
+        output.value = result.text || 'No speech detected.'
+      } catch (error) {
+        output.value = error instanceof Error ? error.message : 'Transcription failed.'
+      } finally {
+        input.disabled = false
+      }
+    })
+  }
+</script>
+```
+
+You can also pass a complete `Blob` from `MediaRecorder`. Reuse the instance across recordings to keep the model in memory. Call `asr.dispose()` when your application no longer needs it.
+
+## Live transcription
+
+Start microphone capture from a user action such as a button click. Each update contains the full draft, including words that may change. Replace the previous draft on every update to avoid duplicate words.
 
 ```js
 import { createTinyASR } from '@jkamiphi/tinyasr'
 
 const asr = createTinyASR()
-const input = document.querySelector('input[type=file]')
+let session
 
-input.addEventListener('change', async () => {
-  const file = input.files[0]
-  if (!file) return
-  try {
-    const { text, words } = await asr.transcribe(file, { language: 'es' })
-    console.log(text, words)
-  } catch (error) {
-    console.error(error)
-  }
-})
+async function start() {
+  session = await asr.startLive({
+    language: 'en',
+    onUpdate: ({ text }) => console.log('Draft', text),
+    onError: (error) => console.error(error),
+  })
+}
+
+async function stop() {
+  if (!session) return
+  const result = await session.stop()
+  session = undefined
+  console.log('Final transcript', result.text, result.words)
+}
 ```
 
-También puedes pasar el Blob completo de MediaRecorder. Reutiliza la instancia para varias notas y llama a `asr.dispose()` al finalizar. Si tu aplicación Vite se publica bajo una subruta, configura `assetsUrl: import.meta.env.BASE_URL + 'tinyasr/'`.
+Connect `start` and `stop` to your controls and handle rejected promises in the UI. Call `session.cancel()` to discard the recording. Each instance supports one live session at a time. Stop or cancel it before transcribing a file.
 
-## React y Next.js
+## React and Next.js
 
-Para React 18 o superior, importa el hook opcional desde `@jkamiphi/tinyasr/react`. Este componente funciona en React con Vite y en Next.js. En App Router conserva `'use client'` al inicio del archivo y renderiza `<Transcriptor />` desde tu página. En Pages Router y Vite puedes omitir la directiva.
+The optional hook requires React 18 or later. In the Next.js App Router, keep the `'use client'` directive at the top of the component. You can omit it in a client-only Vite app.
 
 ```tsx
 'use client'
@@ -49,7 +117,7 @@ Para React 18 o superior, importa el hook opcional desde `@jkamiphi/tinyasr/reac
 import { useState } from 'react'
 import { useTinyASR } from '@jkamiphi/tinyasr/react'
 
-export default function Transcriptor() {
+export default function Transcriber() {
   const asr = useTinyASR()
   const [text, setText] = useState('')
   const [busy, setBusy] = useState(false)
@@ -57,6 +125,7 @@ export default function Transcriptor() {
   return (
     <div>
       <input
+        aria-label="Audio file"
         type="file"
         accept="audio/*"
         disabled={!asr || busy}
@@ -66,65 +135,51 @@ export default function Transcriptor() {
           event.currentTarget.value = ''
           setBusy(true)
           try {
-            const result = await asr.transcribe(file, { language: 'es' })
-            setText(result.text || 'No se detectó voz.')
+            const result = await asr.transcribe(file, { language: 'en' })
+            setText(result.text || 'No speech detected.')
           } catch (error) {
-            setText(error instanceof Error ? error.message : 'Error al transcribir.')
+            setText(error instanceof Error ? error.message : 'Transcription failed.')
           } finally {
             setBusy(false)
           }
         }}
       />
-      <output>{busy ? 'Transcribiendo…' : text}</output>
+      <output aria-live="polite">{busy ? 'Transcribing…' : text}</output>
     </div>
   )
 }
 ```
 
-El hook devuelve `null` durante el renderizado en servidor y hasta que se monta el componente. Después devuelve la instancia con `transcribe`, `preload` y `startLive`. Al desmontar o cambiar `assetsUrl`, el hook cancela la sesión y libera el worker. Para conservar el modelo entre páginas, monta el hook en un componente que permanezca activo durante la navegación.
+The hook returns `null` during server rendering and until the component mounts. It disposes of the instance when the component unmounts or `assetsUrl` changes. To reuse the model across routes, mount the hook in a component that stays mounted during navigation.
 
-Los tres entornos usan `public/tinyasr/` por defecto. Ejecuta `pnpm exec tinyasr-assets` antes de iniciar el servidor de desarrollo o compilar. Si Next.js usa `basePath: '/app'`, configura `useTinyASR({ assetsUrl: '/app/tinyasr/' })`. En Vite puedes usar `useTinyASR({ assetsUrl: import.meta.env.BASE_URL + 'tinyasr/' })`. El reconocimiento se ejecuta en el navegador, fuera de Server Actions y rutas API.
+## API reference
 
-## Micrófono en vivo
+| Method                                           | Behavior                                                                                                             |
+| ------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------- |
+| `createTinyASR({ assetsUrl })`                   | Creates an instance. The assets directory defaults to `/tinyasr/`.                                                   |
+| `asr.preload()`                                  | Loads the engine and model before the first transcription.                                                           |
+| `asr.transcribe(blob, { language })`             | Resolves to a transcript. Silence returns empty text. Decoding, download, and recognition errors reject the promise. |
+| `asr.startLive({ language, onUpdate, onError })` | Starts microphone capture and resolves to a session with `stop()` and `cancel()`.                                    |
+| `asr.dispose()`                                  | Cancels pending work and releases the worker. Create a new instance to resume.                                       |
 
-Inicia la sesión desde un clic del usuario en HTTPS o localhost. El navegador debe admitir AudioWorklet y captura de micrófono. Cada actualización contiene el texto completo hasta ese momento. Sustituye el borrador anterior para evitar palabras duplicadas.
+The default language is Spanish (`es`). You can also select `en`, `it`, or `pt`. Regional codes such as `es-PA` resolve to the base language.
 
-```js
-import { createTinyASR } from '@jkamiphi/tinyasr'
+A transcript contains `text`, `language`, and `words`. Each word has `text`, `start`, and `end` in seconds from the start of the recording. An optional `join` flag indicates that the word attaches to the previous token without a space. Live drafts have `final: false`. The result of `session.stop()` has `final: true`.
 
-const asr = createTinyASR()
-const session = await asr.startLive({
-  language: 'es',
-  onUpdate: ({ text }) => console.log('Provisional', text),
-  onError: (error) => console.error(error),
-})
+## Deployment and browser support
 
-// Al pulsar Detener
-const result = await session.stop()
-console.log(result.text, result.words)
-```
+- The first transcription downloads about 33 MiB. Later requests reuse the loaded model within the same instance. Offline use after a reload depends on your caching strategy.
+- For an app under a subpath, set `assetsUrl` to the public URL of the copied directory. For example, use `'/app/tinyasr/'` with a Next.js base path of `/app`, or `import.meta.env.BASE_URL + 'tinyasr/'` in Astro and Vite.
+- Serve the worker from the same origin. If you use a Content Security Policy, allow same-origin workers and WebAssembly execution.
+- The browser must support Web Workers, WebAssembly SIMD, and `DecompressionStream`. File transcription uses `decodeAudioData`, so codec support varies by browser. Test the formats you expect on your target devices.
+- Live capture requires HTTPS or localhost, microphone permission, and AudioWorklet.
 
-Usa `session.cancel()` para descartar el audio. Solo se admite una sesión activa por instancia. Capturar con MediaRecorder y pasar después el Blob a `transcribe` permite escuchar la nota antes del reconocimiento. El repositorio incluye una aplicación Astro en `example/` con los dos flujos y la selección de archivos.
+## Development
 
-## API
+Use Node.js 24. From the repository root, run `npm ci`, `npm --prefix example ci`, and `npm run check`. The checks cover linting, formatting, tests, package contents, the Astro build, and TypeScript.
 
-- `createTinyASR({ assetsUrl })` usa /tinyasr/ por defecto. Sirve el worker desde el mismo origen y permite worker-src 'self' y WebAssembly en tu CSP.
-- `await asr.preload()` carga opcionalmente el motor antes de la primera nota. La primera carga descarga unos 33 MiB. Las siguientes notas reutilizan el modelo en memoria. Sin garantía de caché offline.
-- `await asr.transcribe(blob, { language: 'es-PA' })` devuelve text, language y words con text, start y end en segundos desde el inicio original. Acepta es, en, it y pt y variantes regionales. Por defecto es. El silencio devuelve texto vacío. Los errores de decodificación, descarga o ejecución rechazan la promesa.
-- `asr.dispose()` libera el worker y cancela las solicitudes pendientes. Para volver a usarlo crea otra instancia.
+See the [Astro demo](https://github.com/jkamiphi/tinyasr/tree/main/example) for microphone and file tests, and the [release guide](https://github.com/jkamiphi/tinyasr/blob/main/RELEASING.md) for publishing instructions.
 
-Pensado para notas cortas. El navegador debe admitir WebAssembly SIMD, Web Workers, DecompressionStream y el códec de la grabación mediante decodeAudioData. Verifica MP4 en Safari y WebM en Android antes de desplegar.
+## License
 
-## Desarrollo
-
-Con Node.js 24, ejecuta `npm ci` y `npm --prefix example ci`. Usa `npm run format` para aplicar Prettier y `npm run check` para verificar ESLint, formato, pruebas, compilación y tipos. El paquete no requiere dependencias npm en producción.
-
-## Pruebas
-
-Con Chrome instalado y Astro en marcha, ejecuta `node test/microphone.js /ruta/voz.wav http://127.0.0.1:4322/` con la URL local que indique Astro y un WAV de voz clara en español. La prueba usa un micrófono simulado y verifica los tres modos.
-
-Ejecuta `npm test` para validar entradas y cierre. Para probar el motor real, ejecuta `python3 -m http.server 8090 --bind 127.0.0.1` desde la raíz del repositorio y abre http://localhost:8090/test/browser.html. Selecciona una nota hablada y verifica palabras y tiempos. Prueba también un archivo de silencio. En la pestaña de red solo deberían aparecer descargas locales.
-
-## Licencias
-
-Este SDK adapta [TinyASR](https://github.com/dkaraush/tinyasr) y distribuye el motor y el modelo bajo Apache-2.0. [Silero VAD](https://github.com/snakers4/silero-vad) usa la licencia MIT. Conserva `LICENSE`, `LICENSE.silero` y `NOTICE` junto a los recursos al desplegar.
+The SDK adapts [TinyASR](https://github.com/dkaraush/tinyasr). The SDK, engine, and multilingual model use Apache-2.0. [Silero VAD](https://github.com/snakers4/silero-vad) uses the MIT license. Keep `LICENSE`, `LICENSE.silero`, and `NOTICE` with the deployed assets.

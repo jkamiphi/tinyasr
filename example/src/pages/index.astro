@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="es">
+<html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>TinyASR · AttomLab</title>
+    <title>TinyASR · Browser speech recognition</title>
   </head>
   <body>
     <main>
@@ -16,49 +16,49 @@
             stroke-linecap="round"
           />
         </svg>
-        AttomLab <span>/ TinyASR</span>
+        TinyASR <span>/ Browser demo</span>
       </header>
-      <h1>De voz a texto</h1>
-      <p>Habla por el micrófono o elige un archivo. El audio se queda en tu dispositivo.</p>
+      <h1>Speech to text</h1>
+      <p>Speak into your microphone or choose an audio file. Your audio stays on this device.</p>
       <form>
-        <div class="modes" role="group" aria-label="Modo de transcripción">
+        <div class="modes" role="group" aria-label="Transcription mode">
           <button type="button" data-mode="live" aria-pressed="true">
-            En vivo
+            Live
           </button>
           <button type="button" data-mode="note" aria-pressed="false">
-            Nota de voz
+            Voice note
           </button>
           <button type="button" data-mode="file" aria-pressed="false">
-            Archivo
+            File
           </button>
         </div>
         <label>
-          Idioma del audio
+          Spoken language
           <select>
-            <option value="es">Español</option>
-            <option value="en">Inglés</option>
-            <option value="it">Italiano</option>
-            <option value="pt">Portugués</option>
+            <option value="es">Spanish</option>
+            <option value="en">English</option>
+            <option value="it">Italian</option>
+            <option value="pt">Portuguese</option>
           </select>
         </label>
         <label id="upload" hidden>
-          Archivo de audio
+          Audio file
           <input type="file" accept="audio/*" />
         </label>
-        <audio controls hidden aria-label="Vista previa de la nota"></audio>
+        <audio controls hidden aria-label="Voice note preview"></audio>
         <button type="button" id="mic">
-          Transcribir en vivo
+          Start live transcription
         </button>
         <button type="submit" hidden>
-          Transcribir archivo
+          Transcribe file
         </button>
         <button type="button" id="cancel" hidden>
-          Descartar
+          Discard
         </button>
       </form>
-      <p role="status">La primera transcripción descarga el modelo (unos 33 MB).</p>
+      <p role="status">The first transcription downloads about 33 MiB of model data.</p>
       <section hidden>
-        <h2>Transcripción</h2>
+        <h2>Transcript</h2>
         <output></output>
       </section>
     </main>

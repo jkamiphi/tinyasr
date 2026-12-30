@@ -3,9 +3,10 @@ import { resolve } from 'node:path'
 import { chromium } from 'playwright-core'
 
 const [file, url = 'http://localhost:4321/'] = process.argv.slice(2)
-if (!file) throw new Error('Indica un WAV de voz en español y la URL local del ejemplo')
+if (!file) throw new Error('Provide a Spanish speech WAV file and the local demo URL.')
 const origin = new URL(url)
-if (!['localhost', '127.0.0.1'].includes(origin.hostname)) throw new Error('Usa una URL local')
+if (!['localhost', '127.0.0.1'].includes(origin.hostname))
+  throw new Error('Use a localhost or 127.0.0.1 URL.')
 const browser = await chromium.launch({
   channel: 'chrome',
   args: [
@@ -39,34 +40,34 @@ try {
   const started = Date.now()
   await page.waitForFunction(() => {
     const text = globalThis.document.querySelector('section[data-live] output')?.textContent
-    return text?.length >= 5 && text !== 'Escuchando…'
+    return text?.length >= 5 && text !== 'Listening…'
   })
-  console.log('En vivo:', await page.locator('output').innerText())
+  console.log('Live:', await page.locator('output').innerText())
   // Capture a full phrase even when the first provisional word arrives early.
   await new Promise((resolve) => setTimeout(resolve, Math.max(0, 5000 - (Date.now() - started))))
   await mic.click()
-  await page.getByText('Transcripción lista.').waitFor()
+  await page.getByText('Transcript ready.').waitFor()
   await released()
   console.log('Final:', await page.locator('output').innerText())
   await page.click('[data-mode=note]')
   await mic.click()
   await page.waitForFunction(() => {
     const status = globalThis.document.querySelector('[role=status]').textContent
-    return Number(status.match(/Grabando · (\d+) s/)?.[1]) >= 5
+    return Number(status.match(/Recording · (\d+) s/)?.[1]) >= 5
   })
   await mic.click()
   await page.locator('audio').waitFor()
   await released()
   assert.ok(await page.locator('output').isHidden())
   await page.click('form button[type=submit]')
-  await page.getByText('Transcripción lista.').waitFor()
-  console.log('Nota:', await page.locator('output').innerText())
+  await page.getByText('Transcript ready.').waitFor()
+  console.log('Note:', await page.locator('output').innerText())
   await page.click('#cancel')
   await page.click('[data-mode=file]')
   await page.setInputFiles('form input', file)
   await page.click('form button[type=submit]')
-  await page.getByText('Transcripción lista.').waitFor()
-  console.log('Archivo:', await page.locator('output').innerText())
+  await page.getByText('Transcript ready.').waitFor()
+  console.log('File:', await page.locator('output').innerText())
 
   // One second of silent mono PCM at 16 kHz, 16 bits.
   const silence = Buffer.alloc(44 + 32000)
@@ -83,12 +84,12 @@ try {
   silence.write('data', 36)
   silence.writeUInt32LE(32000, 40)
   await page.setInputFiles('form input', {
-    name: 'silencio.wav',
+    name: 'silence.wav',
     mimeType: 'audio/wav',
     buffer: silence,
   })
   await page.click('form button[type=submit]')
-  await page.getByText('No se detectó voz en el audio.').waitFor()
+  await page.getByText('No speech detected.').waitFor()
   assert.ok(await page.locator('output').isHidden())
 } finally {
   await browser.close()

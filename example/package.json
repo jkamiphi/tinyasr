@@ -3,6 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "postinstall": "tinyasr-assets",
     "predev": "tinyasr-assets",
     "dev": "astro dev",
     "prebuild": "tinyasr-assets",

@@ -1,13 +1,13 @@
-# Publicar @jkamiphi/tinyasr
+# Releasing @jkamiphi/tinyasr
 
-Usa Node.js 24 y npm desde la raíz. El ejemplo Astro es privado y se instala por separado.
+Use Node.js 24 and npm from the repository root. The Astro demo is private and has its own lockfile.
 
-## Preparación
+## Prepare a release
 
-1. Comprueba que tienes permisos para publicar en el ámbito `@jkamiphi` de npm. Si pertenece a una organización, necesitas acceso de publicación en ella. Para publicar con una cuenta personal del mismo nombre, inicia sesión como `jkamiphi`. Activa la verificación en dos pasos.
-2. Revisa la versión en `package.json`. Para la primera publicación se propone `0.2.0`. En las siguientes, elige una versión nueva según los cambios y actualiza ambos archivos de bloqueo. npm no permite reutilizar una versión publicada.
-3. Si ya hay un repositorio público, añade su URL real en `repository` y los enlaces de soporte en `homepage` y `bugs`. Revisa `NOTICE` y las licencias si cambias los modelos o el motor.
-4. Ejecuta los controles y revisa la lista de archivos. La simulación no sube el paquete ni comprueba tus permisos de escritura.
+1. Start from a clean checkout of `main`. Choose a new semantic version. npm does not allow a published version to be reused.
+2. Run `npm version patch --no-git-tag-version` for a patch release. Substitute `minor` or `major` when appropriate. Refresh the demo lockfile with `npm --prefix example install --package-lock-only`.
+3. If you changed the models or runtime, review the licenses and `NOTICE`. Check that the package file list and the packaging test cover the same assets.
+4. Install dependencies and inspect the proposed release.
 
 ```sh
 npm ci
@@ -16,11 +16,13 @@ npm publish --dry-run
 npm pack
 ```
 
-El script `prepublishOnly` ejecuta `npm run check`, incluida la comprobación del contenido del paquete. Para probar el archivo antes de publicar, en una aplicación de prueba ejecuta `pnpm add /ruta/jkamiphi-tinyasr-0.2.0.tgz` y `pnpm exec tinyasr-assets`. Ajusta la versión del archivo si corresponde. Prueba la transcripción en navegador según el README.
+The `prepublishOnly` script runs `npm run check`. A dry run checks the package contents without uploading the package or verifying write access.
 
-## Publicación manual
+In a clean application, install the tarball with `pnpm add /path/to/jkamiphi-tinyasr-VERSION.tgz`. Replace `VERSION` with the release number. Verify the asset copy, SDK import, and [browser demo](example/README.md). Commit the reviewed changes and push the release commit.
 
-Con los cambios revisados y guardados en Git, ejecuta los siguientes comandos desde la raíz. El último publica la versión para todo el mundo. Completa el inicio de sesión y la verificación que solicite npm. Nunca guardes credenciales en el repositorio.
+## Publish
+
+Sign in with an account authorized to publish under `@jkamiphi`. Confirm the account and complete the two-factor authentication prompt in your browser. Keep credentials out of the repository.
 
 ```sh
 npm login --registry=https://registry.npmjs.org/
@@ -28,6 +30,8 @@ npm whoami --registry=https://registry.npmjs.org/
 npm publish --access public
 ```
 
-Verifica con `npm view @jkamiphi/tinyasr version dist.integrity` y prueba `pnpm add @jkamiphi/tinyasr` en otra aplicación limpia. Etiqueta en Git el commit publicado con la versión correspondiente.
+## Verify
 
-[Guía oficial de npm para paquetes públicos con ámbito](https://docs.npmjs.com/creating-and-publishing-scoped-public-packages/)
+Wait for the registry to process the release. Run `npm view @jkamiphi/tinyasr version dist.integrity dist-tags` and confirm that `latest` matches the intended version. Install the public package in a clean app, check the assets, and tag the published commit with `v` followed by the version.
+
+See [npm's guide to public scoped packages](https://docs.npmjs.com/creating-and-publishing-scoped-public-packages/) for account and publishing requirements.

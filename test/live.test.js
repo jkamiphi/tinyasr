@@ -35,5 +35,5 @@ test('invalid language releases the session lock and disposal is final', async (
   for (let attempt = 0; attempt < 2; attempt++)
     await assert.rejects(sdk.startLive({ language: 'fr' }), RangeError)
   sdk.dispose()
-  await assert.rejects(sdk.startLive(), /cerrado/)
+  await assert.rejects(sdk.startLive(), /disposed/)
 })

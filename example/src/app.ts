@@ -21,7 +21,7 @@ function show(text: string) {
 function done(text: string) {
   session = undefined
   show(text)
-  state('idle', text ? 'Transcripción lista.' : 'No se detectó voz en el audio.')
+  state('idle', text ? 'Transcript ready.' : 'No speech detected.')
 }
 
 function failed(error: unknown) {
@@ -31,29 +31,29 @@ function failed(error: unknown) {
   state(
     'idle',
     denied
-      ? 'Permite el acceso al micrófono en el navegador.'
+      ? 'Allow microphone access in your browser and try again.'
       : error instanceof Error
         ? error.message
-        : 'No se pudo transcribir el audio.',
+        : 'Could not transcribe this audio.',
   )
 }
 
 async function toggleLive() {
   try {
     if (session) {
-      state('busy', 'Finalizando transcripción…')
+      state('busy', 'Finishing transcript…')
       done((await session.stop()).text)
       return
     }
     show('')
-    state('busy', 'Preparando el modelo y el micrófono…')
+    state('busy', 'Loading the model and connecting to the microphone…')
     session = await asr.startLive({
       language: language.value as Language,
-      onUpdate: ({ text }) => show(text || 'Escuchando…'),
+      onUpdate: ({ text }) => show(text || 'Listening…'),
       onError: failed,
     })
-    state('live', 'Micrófono activo. El texto se ajustará mientras hablas.')
-    show('Escuchando…')
+    state('live', 'Microphone on. The transcript may change as you speak.')
+    show('Listening…')
   } catch (error) {
     failed(error)
   }
@@ -81,14 +81,14 @@ function state(phase: 'idle' | 'busy' | 'live' | 'recording', message: string) {
   mic.hidden = mode === 'file' || preview
   mic.disabled = phase === 'busy'
   mic.classList.toggle('active', active)
-  mic.textContent = active ? 'Detener' : mode === 'live' ? 'Transcribir en vivo' : 'Grabar nota'
+  mic.textContent = active ? 'Stop' : mode === 'live' ? 'Start live transcription' : 'Record note'
   submit.hidden = mode !== 'file' && !preview
-  submit.textContent = preview ? 'Transcribir nota' : 'Transcribir archivo'
+  submit.textContent = preview ? 'Transcribe note' : 'Transcribe file'
   submit.disabled = !idle || (!preview && !input.files?.length)
   cancel.hidden = !active && !preview
   cancel.disabled = phase === 'busy'
   result.toggleAttribute('data-live', phase === 'live')
-  heading.textContent = phase === 'live' ? 'En vivo · texto provisional' : 'Transcripción'
+  heading.textContent = phase === 'live' ? 'Live transcript · Draft' : 'Transcript'
   status.textContent = message
 }
 
@@ -100,10 +100,10 @@ modes.forEach((button) => {
     state(
       'idle',
       mode === 'file'
-        ? 'Selecciona un archivo de audio.'
+        ? 'Choose an audio file.'
         : mode === 'live'
-          ? 'Verás el texto mientras hablas.'
-          : 'Puedes escuchar la nota antes de transcribirla.',
+          ? 'Your transcript will appear as you speak.'
+          : 'Record a note and play it back before transcribing.',
     )
   }
 })
@@ -118,7 +118,7 @@ form.onsubmit = async (event) => {
   if (!audio) return
   player.pause()
   show('')
-  state('busy', 'Transcribiendo audio…')
+  state('busy', 'Transcribing audio…')
   try {
     done((await asr.transcribe(audio, { language: language.value as Language })).text)
   } catch (error) {
@@ -148,15 +148,15 @@ function clearNote() {
 
 async function toggleNote() {
   if (recorder) {
-    state('busy', 'Preparando la nota…')
+    state('busy', 'Preparing playback…')
     if (recorder.state !== 'inactive') recorder.stop()
     return
   }
-  state('busy', 'Esperando permiso para usar el micrófono…')
+  state('busy', 'Waiting for microphone access…')
   let stream: MediaStream | undefined
   try {
     if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder)
-      throw new Error('Graba desde HTTPS o localhost en un navegador compatible.')
+      throw new Error('Recording requires a supported browser and HTTPS or localhost.')
     stream = await navigator.mediaDevices.getUserMedia({ audio: true })
     recorder = new MediaRecorder(stream)
     const chunks: Blob[] = []
@@ -165,20 +165,20 @@ async function toggleNote() {
     }
     recorder.onerror = () => {
       releaseRecorder()
-      failed(new Error('Error de grabación.'))
+      failed(new Error('Recording failed. Try again.'))
     }
     recorder.onstop = () => {
       releaseRecorder()
-      if (!chunks.length) return failed(new Error('No se grabó audio.'))
+      if (!chunks.length) return failed(new Error('No audio was recorded.'))
       note = new Blob(chunks, { type: chunks[0].type })
       player.src = URL.createObjectURL(note)
-      state('idle', 'Escucha tu nota o pulsa Transcribir nota.')
+      state('idle', 'Play back your note or select Transcribe note.')
     }
     recorder.start()
-    state('recording', 'Grabando · 0 s')
+    state('recording', 'Recording · 0 s')
     const start = performance.now()
     timer = window.setInterval(() => {
-      status.textContent = 'Grabando · ' + Math.floor((performance.now() - start) / 1000) + ' s'
+      status.textContent = 'Recording · ' + Math.floor((performance.now() - start) / 1000) + ' s'
     }, 1000)
   } catch (error) {
     stream?.getTracks().forEach((track) => track.stop())
@@ -193,7 +193,7 @@ cancel.onclick = () => {
   session = undefined
   if (mode === 'note') clearNote()
   show('')
-  state('idle', 'Audio descartado.')
+  state('idle', 'Recording discarded.')
 }
 
 window.addEventListener('pagehide', (event) => {
