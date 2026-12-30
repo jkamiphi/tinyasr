@@ -1,0 +1,5 @@
+Browser SDK adapted from dkaraush/tinyasr c2e03f2 (web/index.html).
+https://github.com/dkaraush/tinyasr
+TinyASR WebAssembly and multilingual model: Apache-2.0.
+Silero VAD: https://github.com/snakers4/silero-vad (see LICENSE.silero).
+Training data attribution: https://huggingface.co/datasets/espnet/yodas3

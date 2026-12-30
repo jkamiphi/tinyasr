@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8">
+<title>Prueba local de TinyASR</title>
+<h1>Transcribir una nota local</h1>
+<input type="file" accept="audio/*">
+<pre></pre>
+<script type="module">
+import { createTinyASR } from '../index.js'
+const asr = createTinyASR({ assetsUrl: '../assets/' })
+const output = document.querySelector('pre')
+document.querySelector('input').onchange = async ({target}) => {
+  if (!target.files.length) return
+  target.disabled = true
+  output.textContent = 'Transcribiendo…'
+  try {
+    const result = await asr.transcribe(target.files[0])
+    output.textContent = JSON.stringify(result, null, 2)
+  } catch (error) {
+    output.textContent = error.message
+  } finally {
+    target.disabled = false
+  }
+}
+</script>
+</html>

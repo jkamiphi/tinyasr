@@ -1,0 +1,29 @@
+{
+  "name": "@attomlab/tinyasr",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "Apache-2.0",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "default": "./index.js"
+    }
+  },
+  "bin": {
+    "tinyasr-assets": "./copy.js"
+  },
+  "files": [
+    "index.js",
+    "index.d.ts",
+    "copy.js",
+    "assets",
+    "LICENSE.silero",
+    "NOTICE"
+  ],
+  "scripts": {
+    "test": "node --test test/*.test.js"
+  },
+  "author": "AttomLab",
+  "description": "Offline browser speech recognition using TinyASR WebAssembly and a dedicated Web Worker"
+}
