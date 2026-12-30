@@ -1,26 +1,36 @@
 {
-  "name": "@attomlab/tinyasr",
+  "name": "@jkamiphi/tinyasr",
   "version": "0.2.0",
-  "private": true,
   "type": "module",
   "license": "Apache-2.0",
   "exports": {
     ".": {
       "types": "./index.d.ts",
       "default": "./index.js"
+    },
+    "./react": {
+      "types": "./react.d.ts",
+      "default": "./react.js"
     }
   },
   "bin": {
-    "tinyasr-assets": "./copy.js"
+    "tinyasr-assets": "copy.js"
   },
   "files": [
     "index.js",
     "index.d.ts",
+    "live.js",
     "copy.js",
-    "assets",
+    "assets/capture.js",
+    "assets/en-es-it-pt.tzf.gz",
+    "assets/silero_vad.onnx.gz",
+    "assets/tinyasr-relaxed.wasm",
+    "assets/tinyasr.wasm",
+    "assets/worker.js",
     "LICENSE.silero",
     "NOTICE",
-    "live.js"
+    "react.js",
+    "react.d.ts"
   ],
   "scripts": {
     "test": "node --test test/*.test.js",
@@ -29,7 +39,8 @@
     "lint": "eslint . --max-warnings 0",
     "typecheck": "tsc --noEmit -p example",
     "check": "npm run lint && npm run format:check && npm test && npm run build:example && npm run typecheck",
-    "build:example": "npm --prefix example run build"
+    "build:example": "npm --prefix example run build",
+    "prepublishOnly": "npm run check"
   },
   "author": "AttomLab",
   "description": "Offline browser speech recognition using TinyASR WebAssembly and a dedicated Web Worker",
@@ -43,5 +54,28 @@
     "prettier-plugin-astro": "^1.1.2",
     "typescript": "^5.9.3",
     "typescript-eslint": "^8.79.0"
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
+  "keywords": [
+    "tinyasr",
+    "speech-to-text",
+    "speech-recognition",
+    "asr",
+    "webassembly",
+    "browser",
+    "offline"
+  ],
+  "types": "./index.d.ts",
+  "main": "./index.js",
+  "peerDependencies": {
+    "react": ">=18"
+  },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    }
   }
 }

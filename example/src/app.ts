@@ -1,4 +1,4 @@
-import { createTinyASR, type Language, type LiveSession } from '@attomlab/tinyasr'
+import { createTinyASR, type Language, type LiveSession } from '@jkamiphi/tinyasr'
 
 const asr = createTinyASR({ assetsUrl: import.meta.env.BASE_URL + 'tinyasr/' })
 const form = document.querySelector('form')!

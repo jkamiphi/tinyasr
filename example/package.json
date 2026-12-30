@@ -1,5 +1,5 @@
 {
-  "name": "attomlab-tinyasr-example",
+  "name": "jkamiphi-tinyasr-example",
   "private": true,
   "type": "module",
   "scripts": {
@@ -10,7 +10,7 @@
     "preview": "astro preview"
   },
   "dependencies": {
-    "@attomlab/tinyasr": "file:..",
+    "@jkamiphi/tinyasr": "file:..",
     "astro": "7.5.3"
   }
 }

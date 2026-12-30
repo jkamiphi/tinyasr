@@ -15,3 +15,11 @@ test('dispose is final and idempotent', async () => {
   await assert.rejects(asr.preload(), /cerrado/)
   await assert.rejects(asr.transcribe(new Blob(['x'])), /cerrado/)
 })
+
+test('SSR can import and construct the SDK but recognition requires a browser', async () => {
+  const sdk = createTinyASR()
+  await assert.rejects(sdk.preload(), /navegador/)
+  await assert.rejects(sdk.transcribe(new Blob(['audio'])), /navegador/)
+  await assert.rejects(sdk.startLive(), /navegador/)
+  sdk.dispose()
+})

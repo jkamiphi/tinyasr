@@ -1,7 +1,13 @@
 import { openMicrophone } from './live.js'
+function requireBrowser() {
+  if (typeof window === 'undefined' || typeof document === 'undefined')
+    throw new Error('TinyASR requiere el navegador. Inicia el reconocimiento en el cliente.')
+}
+
 async function decode(blob) {
   if (!(blob instanceof Blob) || !blob.size)
     throw new TypeError('Se requiere un Blob de audio no vacío')
+  requireBrowser()
   const ctx = new OfflineAudioContext(1, 1, 16000)
   const audio = await ctx.decodeAudioData(await blob.arrayBuffer())
   // decodeAudioData resamples to the context rate. Mix stereo down to mono.
@@ -36,6 +42,7 @@ export function createTinyASR({ assetsUrl = '/tinyasr/' } = {}) {
 
   async function request(type, pcm, language) {
     if (closed) throw new Error('TinyASR cerrado')
+    requireBrowser()
     if (!worker) {
       worker = new Worker(asset('worker.js'))
       worker.onerror = (event) => reset(new Error(event.message || 'No se pudo iniciar TinyASR'))
@@ -71,8 +78,10 @@ export function createTinyASR({ assetsUrl = '/tinyasr/' } = {}) {
         live = false
       }
       try {
+        const code = normalize(language)
+        requireBrowser()
         return await openMicrophone({
-          language: normalize(language),
+          language: code,
           url: asset('capture.js'),
           request,
           signal: controller.signal,
